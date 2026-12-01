@@ -850,7 +850,7 @@
 <a href="https://www.nedgroupinvestments.com/" target="_blank" rel="noopener" style="grid-area: logo; justify-self: end; align-self: end; display: block"><img src="assets/ngi-logo-on-dark.svg" alt="Nedgroup Investments website (opens in a new tab)" style="display: block; width: auto; height: calc((clamp(110px, 10vw, 140px) * 0.2181 + 87px) / 1.618)"></a>
 <a href="https://www.nedgroupinvestments.com/" target="_blank" rel="noopener" class="pc-foot-site" style="grid-area: site; justify-self: center; align-self: end; display: inline-flex; align-items: flex-end; line-height: 19px; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 500; white-space: nowrap; letter-spacing: 0.04em">nedgroupinvestments.com<span class="pc-sr">(opens in a new tab)</span></a>
 </div>
-<div class="pc-wrap pc-updated" style="box-sizing: border-box; padding-top: 14px; padding-bottom: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; line-height: 18px; font-weight: 500; color: rgba(255, 255, 255, 0.72)"><span class="pc-upd"><span class="pc-live" aria-hidden="true"></span><span class="pc-upd-a" style="color: #FFFFFF">Live Demo</span><span class="pc-upd-sep" aria-hidden="true">·</span><span class="pc-upd-b">Last updated <time datetime="2026-12-02T00:06+02:00">2 December 2026, 00:06&nbsp;SAST</time></span></span></div>
+<div class="pc-wrap pc-updated" style="box-sizing: border-box; padding-top: 14px; padding-bottom: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; line-height: 18px; font-weight: 500; color: rgba(255, 255, 255, 0.72)"><span class="pc-upd"><span class="pc-live" aria-hidden="true"></span><span class="pc-upd-a" style="color: #FFFFFF">Live Demo</span><span class="pc-upd-sep" aria-hidden="true">·</span><span class="pc-upd-b">Last updated <time datetime="2026-12-02T00:08+02:00">2 December 2026, 00:08&nbsp;SAST</time></span></span></div>
 </footer>
 
 </div>
@@ -2844,7 +2844,6 @@ class Component extends DCLogic {
     if (typeof IntersectionObserver === 'undefined') this._introTimer = setTimeout(() => { this.setState({ intro: true }); this.startDrift(); }, 300);
     this._spyTimer = setTimeout(() => this.watchSections(), 0);
     this.startParallax();
-    this.startHeroSnap();
     this._cardTimer = setTimeout(() => this.measureCards(), 60);
     this._revealTimer = setTimeout(() => this.setupReveal(), 150);
     if (typeof document !== 'undefined' && document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.measureCards());
@@ -3070,10 +3069,7 @@ class Component extends DCLogic {
   componentWillUnmount() {
     clearTimeout(this._introTimer);
     clearTimeout(this._cardTimer);
-    clearTimeout(this._snapTimer);
-    clearTimeout(this._snapDone);
     if (this._vidIo) this._vidIo.disconnect();
-    if (this._onSnapScroll) window.removeEventListener('scroll', this._onSnapScroll);
     clearTimeout(this._revealTimer);
     if (this._rvIo) this._rvIo.disconnect();
     if (this._views) Object.keys(this._views).forEach((k) => this._views[k] && this._views[k].disconnect());
@@ -3259,30 +3255,6 @@ class Component extends DCLogic {
     if (req) { const r = req.call(box); if (r && r.catch) r.catch(() => {}); }
     else if (el.webkitEnterFullscreen) el.webkitEnterFullscreen();
     if (this.insVidPaused()) this.toggleInsVideo();
-  }
-
-  startHeroSnap() {
-    if (typeof window === 'undefined') return;
-    let lastY = window.scrollY || 0, dir = 0;
-    this._onSnapScroll = () => {
-      const y = window.scrollY || 0;
-      if (y !== lastY) dir = y < lastY ? -1 : 1;
-      lastY = y;
-      clearTimeout(this._snapTimer);
-      if (this._snapping) return;
-      this._snapTimer = setTimeout(() => {
-        const hero = this.heroEl;
-        if (!hero || (this.state && this.state.menu)) return;
-        const h = hero.offsetHeight, cy = window.scrollY || 0;
-        if (cy <= 2 || cy >= h - 2) return;
-        const target = dir < 0 ? 0 : h;
-        this._snapping = true;
-        window.scrollTo({ top: target, behavior: this._reduce ? 'auto' : 'smooth' });
-        clearTimeout(this._snapDone);
-        this._snapDone = setTimeout(() => { this._snapping = false; }, 900);
-      }, 140);
-    };
-    window.addEventListener('scroll', this._onSnapScroll, { passive: true });
   }
 
   // The hero and the summary scroll as one dark opening. Once its bottom reaches the bottom of the screen it holds still
