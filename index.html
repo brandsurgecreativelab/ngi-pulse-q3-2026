@@ -850,7 +850,7 @@
 <a href="https://www.nedgroupinvestments.com/" target="_blank" rel="noopener" style="grid-area: logo; justify-self: end; align-self: end; display: block"><img src="assets/ngi-logo-on-dark.svg" alt="Nedgroup Investments website (opens in a new tab)" style="display: block; width: auto; height: calc((clamp(110px, 10vw, 140px) * 0.2181 + 87px) / 1.618)"></a>
 <a href="https://www.nedgroupinvestments.com/" target="_blank" rel="noopener" class="pc-foot-site" style="grid-area: site; justify-self: center; align-self: end; display: inline-flex; align-items: flex-end; line-height: 19px; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 500; white-space: nowrap; letter-spacing: 0.04em">nedgroupinvestments.com<span class="pc-sr">(opens in a new tab)</span></a>
 </div>
-<div class="pc-wrap pc-updated" style="box-sizing: border-box; padding-top: 14px; padding-bottom: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; line-height: 18px; font-weight: 500; color: rgba(255, 255, 255, 0.72)"><span class="pc-upd"><span class="pc-live" aria-hidden="true"></span><span class="pc-upd-a" style="color: #FFFFFF">Live Demo</span><span class="pc-upd-sep" aria-hidden="true">·</span><span class="pc-upd-b">Last updated <time datetime="2026-12-02T00:08+02:00">2 December 2026, 00:08&nbsp;SAST</time></span></span></div>
+<div class="pc-wrap pc-updated" style="box-sizing: border-box; padding-top: 14px; padding-bottom: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; line-height: 18px; font-weight: 500; color: rgba(255, 255, 255, 0.72)"><span class="pc-upd"><span class="pc-live" aria-hidden="true"></span><span class="pc-upd-a" style="color: #FFFFFF">Live Demo</span><span class="pc-upd-sep" aria-hidden="true">·</span><span class="pc-upd-b">Last updated <time datetime="2026-12-02T00:12+02:00">2 December 2026, 00:12&nbsp;SAST</time></span></span></div>
 </footer>
 
 </div>
@@ -3899,20 +3899,26 @@ class Component extends DCLogic {
 
   // Highlights, in the floating nav, the section taking up most of the screen right now.
   // Measures how much of each section is visible, so it works whether the page scrolls itself or sits inside a viewer.
+  // A tab is marked only once its section has reached the reading line, 40% down the screen. While the summary is still
+  // in view nothing is marked; at the very bottom of the page the last section that has come into view wins.
   watchSections() {
-    if (typeof IntersectionObserver === 'undefined' || typeof document === 'undefined') return;
-    const els = document.querySelectorAll('[data-spy]');
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const els = Array.prototype.slice.call(document.querySelectorAll('[data-spy]'));
     if (!els.length) return;
-    this._seen = {};
-    const steps = [];
-    for (let i = 0; i <= 20; i++) steps.push(i / 20);
-    this._spy = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { this._seen[e.target.getAttribute('data-spy')] = e.isIntersecting ? e.intersectionRect.height : 0; });
-      let best = null, most = 0;
-      Object.keys(this._seen).forEach((k) => { if (this._seen[k] > most) { most = this._seen[k]; best = k; } });
+    let raf = 0;
+    const pick = () => {
+      raf = 0;
+      const vh = window.innerHeight || 1, line = vh * 0.4;
+      const atEnd = (window.scrollY || 0) + vh >= document.documentElement.scrollHeight - 2;
+      let best = null;
+      els.forEach((el) => { const top = el.getBoundingClientRect().top; if (top <= line || (atEnd && top < vh)) best = el.getAttribute('data-spy'); });
       if ((this.state && this.state.active) !== best) this.setState({ active: best });
-    }, { threshold: steps });
-    els.forEach((el) => this._spy.observe(el));
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(pick); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    this._spy = { disconnect: () => { window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); if (raf) cancelAnimationFrame(raf); } };
+    pick();
   }
 
   setTab(id, fromHero) {
