@@ -934,7 +934,7 @@
 <a href="https://www.nedgroupinvestments.com/" target="_blank" rel="noopener" style="grid-area: logo; justify-self: end; align-self: end; display: block"><img src="assets/ngi-logo-on-dark.svg" alt="Nedgroup Investments website (opens in a new tab)" style="display: block; width: auto; height: calc((clamp(110px, 10vw, 140px) * 0.2181 + 87px) / 1.618)"></a>
 <a href="https://www.nedgroupinvestments.com/" target="_blank" rel="noopener" class="pc-foot-site" style="grid-area: site; justify-self: center; align-self: end; display: inline-flex; align-items: flex-end; line-height: 19px; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 500; white-space: nowrap; letter-spacing: 0.04em">nedgroupinvestments.com<span class="pc-sr">(opens in a new tab)</span></a>
 </div>
-<div class="pc-wrap pc-updated" style="box-sizing: border-box; padding-top: 14px; padding-bottom: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; line-height: 18px; font-weight: 500; color: rgba(255, 255, 255, 0.72)"><span class="pc-upd"><span class="pc-live" aria-hidden="true"></span><span class="pc-upd-a" style="color: #FFFFFF">Live Demo</span><span class="pc-upd-sep" aria-hidden="true">·</span><span class="pc-upd-b">Last updated <time datetime="2026-12-02T12:33+02:00">2 December 2026, 12:33&nbsp;SAST</time></span></span></div>
+<div class="pc-wrap pc-updated" style="box-sizing: border-box; padding-top: 14px; padding-bottom: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; line-height: 18px; font-weight: 500; color: rgba(255, 255, 255, 0.72)"><span class="pc-upd"><span class="pc-live" aria-hidden="true"></span><span class="pc-upd-a" style="color: #FFFFFF">Live Demo</span><span class="pc-upd-sep" aria-hidden="true">·</span><span class="pc-upd-b">Last updated <time datetime="2026-12-02T12:37+02:00">2 December 2026, 12:37&nbsp;SAST</time></span></span></div>
 </footer>
 
 </div>
@@ -3459,13 +3459,21 @@ class Component extends DCLogic {
     this._calIo.observe(el);
   }
 
-  // The hero and the summary scroll as one dark opening. It keeps scrolling until its bottom edge is 35% down the screen,
-  // so the last summary tiles are read in full, then holds still while Market Moves slides up over what is left of it.
+  // The hero and the summary scroll as one dark opening. It keeps scrolling until the last row of summary tiles sits
+  // just under the floating nav, then holds still while Market Moves slides up over it.
   watchOpening(el) {
     this._openEl = el;
     if (!el || typeof window === 'undefined' || el._opWired) return;
     el._opWired = true;
-    const fit = () => { el.style.position = 'sticky'; el.style.top = Math.min(0, Math.round(window.innerHeight * 0.35) - el.offsetHeight) + 'px'; };
+    const fit = () => {
+      const vh = window.innerHeight, h = el.offsetHeight;
+      // Hold point: on wide screens, when the Staying Invested tile's text reaches the floating nav; on narrower screens,
+      // when the Asset classes tile does. Never before the opening's bottom edge is on screen.
+      const a = el.querySelector(window.innerWidth > 1000 ? '.pc-t-habit .pc-ttext' : '.pc-t-quilt');
+      const at = a ? a.getBoundingClientRect().top - el.getBoundingClientRect().top : h - vh * 0.35;
+      el.style.position = 'sticky';
+      el.style.top = Math.min(0, vh - h, Math.round(90 - at)) + 'px';
+    };
     fit(); setTimeout(fit, 300); setTimeout(fit, 1500);
     window.addEventListener('resize', fit);
     if (typeof ResizeObserver !== 'undefined') { this._opRO = new ResizeObserver(fit); this._opRO.observe(el); }
